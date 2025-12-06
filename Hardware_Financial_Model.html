@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>SaaS + Hardware Financial Model</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 16px;
+            opacity: 0.9;
+        }
+
+        .tabs {
+            display: flex;
+            background: #f8f9fa;
+            border-bottom: 2px solid #dee2e6;
+            overflow-x: auto;
+        }
+
+        .tab {
+            padding: 15px 25px;
+            cursor: pointer;
+            border: none;
+            background: transparent;
+            font-size: 14px;
+            font-weight: 600;
+            color: #495057;
+            transition: all 0.3s;
+            white-space: nowrap;
+        }
+
+        .tab:hover {
+            background: #e9ecef;
+        }
+
+        .tab.active {
+            background: white;
+            color: #667eea;
+            border-bottom: 3px solid #667eea;
+        }
+
+        .tab-content {
+            display: none;
+            padding: 30px;
+            animation: fadeIn 0.3s;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .section h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 20px;
+        }
+
+        .input-group {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-top: 15px;
+        }
+
+        .input-field {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .input-field label {
+            font-size: 13px;
+            color: #495057;
+            margin-bottom: 5px;
+            font-weight: 600;
+        }
+
+        .input-field input,
+        .input-field select {
+            padding: 10px;
+            border: 2px solid #dee2e6;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+
+        .input-field input:focus,
+        .input-field select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .toggle-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 6px;
+        }
+
+        .toggle {
+            position: relative;
+            width: 50px;
+            height: 26px;
+        }
+
+        .toggle input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: 0.4s;
+            border-radius: 26px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: 0.4s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: #667eea;
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(24px);
+        }
+
+        .metric-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+            transition: transform 0.3s, box-shadow 0.3s;
+        }
+
+        .metric-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .metric-card h3 {
+            font-size: 14px;
+            color: #6c757d;
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .metric-card .value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .metric-card .value.positive {
+            color: #28a745;
+        }
+
+        .metric-card .value.negative {
+            color: #dc3545;
+        }
+
+        .metrics-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+            margin-top: 20px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: white;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        th,
+        td {
+            padding: 12px;
+            text-align: left;
+            border-bottom: 1px solid #dee2e6;
+        }
+
+        th {
+            background: #667eea;
+            color: white;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 12px;
+            letter-spacing: 0.5px;
+        }
+
+        tr:hover {
+            background: #f8f9fa;
+        }
+
+        .scenario-card {
+            background: white;
+            padding: 25px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            border: 2px solid #dee2e6;
+        }
+
+        .scenario-card h3 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 18px;
+        }
+
+        .btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 12px 30px;
+            border: none;
+            border-radius: 6px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s, box-shadow 0.3s;
+            margin-top: 20px;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .chart-container {
+            margin-top: 20px;
+            padding: 20px;
+            background: white;
+            border-radius: 8px;
+        }
+
+        .bar {
+            height: 30px;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+            margin: 10px 0;
+            transition: width 0.5s ease;
+        }
+
+        .bar-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 5px;
+            font-size: 14px;
+            color: #495057;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>💼 SaaS + Hardware Financial Model</h1>
+        <p>Dynamic Year 1 Financial Planning & Analysis</p>
+    </div>
+
+    <div class="tabs">
+        <button class="tab active" onclick="showTab('summary', this)">📊 Summary</button>
+        <button class="tab" onclick="showTab('variables', this)">⚙️ Variables</button>
+        <button class="tab" onclick="showTab('per-customer', this)">👤 Per-Customer</button>
+        <button class="tab" onclick="showTab('yearly-costs', this)">💰 Yearly Costs</button>
+        <button class="tab" onclick="showTab('revenue', this)">📈 Revenue & Profit</button>
+        <button class="tab" onclick="showTab('scenarios', this)">🎯 Scenarios</button>
+        <button class="tab" onclick="showTab('export', this)">📥 Export</button>
+    </div>
+
+    <!-- Summary Tab -->
+    <div id="summary" class="tab-content active">
+        <div class="section">
+            <h2>Key Metrics Dashboard</h2>
+            <div class="metrics-grid">
+                <div class="metric-card">
+                    <h3>Total Yearly Costs</h3>
+                    <div class="value" id="sum-total-costs">€0</div>
+                </div>
+                <div class="metric-card">
+                    <h3>Cost Per Customer (variable)</h3>
+                    <div class="value" id="sum-cost-per-customer">€0</div>
+                </div>
+                <div class="metric-card">
+                    <h3>Profit Per Customer</h3>
+                    <div class="value" id="sum-profit-per-customer">€0</div>
+                </div>
+                <div class="metric-card">
+                    <h3>Break-Even Customers</h3>
+                    <div class="value" id="sum-breakeven">0</div>
+                </div>
+                <div class="metric-card">
+                    <h3>Total Revenue (Yearly)</h3>
+                    <div class="value positive" id="sum-total-revenue">€0</div>
+                </div>
+                <div class="metric-card">
+                    <h3>Total Margin</h3>
+                    <div class="value" id="sum-total-margin">0%</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Cost Breakdown (%)</h2>
+            <div class="chart-container">
+                <div>
+                    <div class="bar-label">
+                        <span>Hardware & Materials</span>
+                        <span id="pct-hardware">0%</span>
+                    </div>
+                    <div class="bar" id="bar-hardware"></div>
+                </div>
+                <div>
+                    <div class="bar-label">
+                        <span>Infrastructure</span>
+                        <span id="pct-infrastructure">0%</span>
+                    </div>
+                    <div class="bar" id="bar-infrastructure"></div>
+                </div>
+                <div>
+                    <div class="bar-label">
+                        <span>Marketing</span>
+                        <span id="pct-marketing">0%</span>
+                    </div>
+                    <div class="bar" id="bar-marketing"></div>
+                </div>
+                <div>
+                    <div class="bar-label">
+                        <span>Support & Operations</span>
+                        <span id="pct-support">0%</span>
+                    </div>
+                    <div class="bar" id="bar-support"></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Scenario Comparison</h2>
+            <table>
+                <thead>
+                <tr>
+                    <th>Scenario</th>
+                    <th>Cost/Customer</th>
+                    <th>Profit/Customer</th>
+                    <th>Break-Even</th>
+                    <th>Total Profit</th>
+                </tr>
+                </thead>
+                <tbody id="scenario-comparison-table"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Variables Tab -->
+    <div id="variables" class="tab-content">
+        <div class="section">
+            <h2>Hardware & Materials</h2>
+            <div class="input-group">
+                <div class="input-field">
+                    <label>Hardware Cost Per Device (€)</label>
+                    <input type="number" id="hardware_cost_per_device" value="50" step="0.01" />
+                </div>
+                <div class="input-field">
+                    <label>Packaging Cost Per Device (€)</label>
+                    <input type="number" id="packaging_cost_per_device" value="0.50" step="0.01" />
+                </div>
+                <div class="input-field">
+                    <label>Replacement Rate Cost (€)</label>
+                    <input type="number" id="replacement_rate_cost" value="1" step="0.01" />
+                </div>
+                <div class="input-field">
+                    <label>Delivery Cost - Company (€)</label>
+                    <input type="number" id="delivery_cost_company" value="7" step="0.01" />
+                </div>
+                <div class="input-field">
+                    <label>Delivery Cost - Customer (€)</label>
+                    <input type="number" id="delivery_cost_customer" value="6.99" step="0.01" />
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Infrastructure Costs (Yearly)</h2>
+            <div class="input-group">
+                <div class="input-field">
+                    <label>Backend Hosting (€)</label>
+                    <input type="number" id="backend_hosting_yearly" value="1500" step="1" />
+                </div>
+                <div class="input-field">
+                    <label>Database (€)</label>
+                    <input type="number" id="database_yearly" value="600" step="1" />
+                </div>
+                <div class="input-field">
+                    <label>Storage (€)</label>
+                    <input type="number" id="storage_yearly" value="400" step="1" />
+                </div>
+                <div class="input-field">
+                    <label>CDN (€)</label>
+                    <input type="number" id="CDN_yearly" value="200" step="1" />
+                </div>
+                <div class="input-field">
+                    <label>Monitoring (€)</label>
+                    <input type="number" id="monitoring_yearly" value="180" step="1" />
+                </div>
+                <div class="input-field">
+                    <label>Domain & Email (€)</label>
+                    <input type="number" id="domain_email_yearly" value="120" step="1" />
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Support & Operations (Yearly)</h2>
+            <div class="input-group">
+                <div class="input-field">
+                    <label>Customer Support (€)</label>
+                    <input type="number" id="customer_support_yearly" value="0" step="1" />
+                </div>
+                <div class="input-field">
+                    <label>Replacement Units (€)</label>
+                    <input type="number" id="replacement_units_yearly" value="0" step="1" />
+                </div>
+                <div class="input-field">
+                    <label>Support Tools (€)</label>
+                    <input type="number" id="support_tools_yearly" value="0" step="1" />
+                </div>
+                <div class="input-field">
+                    <label>Reseller Commissions (€)</label>
+                    <input type="number" id="reseller_commissions_yearly" value="0" step="1" />
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Marketing (Yearly)</h2>
+            <div class="input-group">
+                <div class="input-field">
+                    <label>Marketing Budget (€)</label>
+                    <input type="number" id="marketing_budget_yearly" value="4000" step="1" />
+                </div>
+                <div class="input-field">
+                    <label>Influencer Budget (€)</label>
+                    <input type="number" id="influencer_budget_yearly" value="2000" step="1" />
+                </div>
+                <div class="input-field">
+                    <label>Print Materials (€)</label>
+                    <input type="number" id="print_materials_yearly" value="500" step="1" />
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Subscription Plans (Monthly)</h2>
+            <div class="input-group">
+                <div class="input-field">
+                    <label>Basic Price (€)</label>
+                    <input type="number" id="basic_price_monthly" value="7" step="0.01" />
+                </div>
+                <div class="input-field">
+                    <label>Pro Price (€)</label>
+                    <input type="number" id="pro_price_monthly" value="10" step="0.01" />
+                </div>
+                <div class="input-field">
+                    <label>Business Price (€)</label>
+                    <input type="number" id="business_price_monthly" value="14" step="0.01" />
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Customer Mix (%)</h2>
+            <div class="input-group">
+                <div class="input-field">
+                    <label>Basic Customers (%)</label>
+                    <input type="number" id="pct_basic_customers" value="40" min="0" max="100" step="1" />
+                </div>
+                <div class="input-field">
+                    <label>Pro Customers (%)</label>
+                    <input type="number" id="pct_pro_customers" value="40" min="0" max="100" step="1" />
+                </div>
+                <div class="input-field">
+                    <label>Business Customers (%)</label>
+                    <input type="number" id="pct_business_customers" value="20" min="0" max="100" step="1" />
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Customer Count</h2>
+            <div class="input-group">
+                <div class="input-field">
+                    <label>Number of Customers (Year 1)</label>
+                    <input type="number" id="number_of_customers" value="250" min="1" step="1" />
+                </div>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>Scenario Toggles</h2>
+            <div class="input-group">
+                <div class="toggle-group">
+                    <label class="toggle">
+                        <input type="checkbox" id="include_marketing" checked />
+                        <span class="slider"></span>
+                    </label>
+                    <label>Include Marketing Costs</label>
+                </div>
+                <div class="toggle-group">
+                    <label class="toggle">
+                        <input type="checkbox" id="company_pays_delivery" />
+                        <span class="slider"></span>
+                    </label>
+                    <label>Company Pays Delivery</label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Per-Customer Tab -->
+    <div id="per-customer" class="tab-content">
+        <div class="section">
+            <h2>Per-Customer Economics</h2>
+            <table>
+                <thead>
+                <tr>
+                    <th>Metric</th>
+                    <th>Value</th>
+                </tr>
+                </thead>
+                <tbody id="per-customer-table"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Yearly Costs Tab -->
+    <div id="yearly-costs" class="tab-content">
+        <div class="section">
+            <h2>Total Yearly Costs Breakdown</h2>
+            <table>
+                <thead>
+                <tr>
+                    <th>Category</th>
+                    <th>Amount (€)</th>
+                </tr>
+                </thead>
+                <tbody id="yearly-costs-table"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Revenue Tab -->
+    <div id="revenue" class="tab-content">
+        <div class="section">
+            <h2>Revenue & Profit Forecast</h2>
+            <table>
+                <thead>
+                <tr>
+                    <th>Metric</th>
+                    <th>Value</th>
+                </tr>
+                </thead>
+                <tbody id="revenue-table"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Scenarios Tab -->
+    <div id="scenarios" class="tab-content">
+        <div class="scenario-card">
+            <h3>Scenario A: Customer Pays Delivery (with Marketing)</h3>
+            <div id="scenario-a"></div>
+        </div>
+
+        <div class="scenario-card">
+            <h3>Scenario B: Company Pays Delivery (with Marketing)</h3>
+            <div id="scenario-b"></div>
+        </div>
+
+        <div class="scenario-card">
+            <h3>Scenario C: Low-Cost Mode (Basic Only, No Marketing)</h3>
+            <div id="scenario-c"></div>
+        </div>
+    </div>
+
+    <!-- Export Tab -->
+    <div id="export" class="tab-content">
+        <div class="section">
+            <h2>Export to Excel</h2>
+            <p style="margin-bottom: 15px;">
+                Download your complete financial model as an Excel spreadsheet with all metrics.
+            </p>
+            <button class="btn" onclick="exportToExcel()">📥 Download Excel File</button>
+        </div>
+
+        <div class="section">
+            <h2>Instructions</h2>
+            <h3 style="margin-top: 15px; color: #667eea;">How to Edit Variables:</h3>
+            <p style="margin: 10px 0;">
+                Go to the "Variables" tab and change any input value. All calculations across all sections will update automatically.
+            </p>
+
+            <h3 style="margin-top: 15px; color: #667eea;">How Scenarios Work:</h3>
+            <p style="margin: 10px 0;">Scenarios use the same inputs but different assumptions:</p>
+            <ul style="margin-left: 20px; margin-top: 10px;">
+                <li><strong>Scenario A:</strong> Customer pays delivery, marketing ON, full plan mix.</li>
+                <li><strong>Scenario B:</strong> Company pays delivery, marketing ON, full plan mix.</li>
+                <li><strong>Scenario C:</strong> Customer pays delivery, marketing OFF, Basic only.</li>
+            </ul>
+
+            <h3 style="margin-top: 15px; color: #667eea;">Key Metrics:</h3>
+            <p style="margin: 10px 0;"><strong>Variable Cost Per Customer:</strong> Hardware + packaging + replacements + (delivery if you pay it).</p>
+            <p style="margin: 10px 0;"><strong>ARPU:</strong> Average revenue per customer per year, based on your plan mix.</p>
+            <p style="margin: 10px 0;"><strong>Break-Even:</strong> Number of customers required so total profit = 0.</p>
+            <p style="margin: 10px 0;"><strong>LTV:</strong> Lifetime value assuming 3-year retention.</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let variables = {};
+
+    function readNumber(id) {
+        const el = document.getElementById(id);
+        if (!el) return 0;
+        const val = el.value.replace(',', '.');
+        const num = parseFloat(val);
+        return isNaN(num) ? 0 : num;
+    }
+
+    function readInt(id) {
+        const el = document.getElementById(id);
+        if (!el) return 0;
+        const num = parseInt(el.value, 10);
+        return isNaN(num) ? 0 : num;
+    }
+
+    function loadVariables() {
+        // Hardware & Materials
+        variables.hardware_cost_per_device = readNumber('hardware_cost_per_device');
+        variables.packaging_cost_per_device = readNumber('packaging_cost_per_device');
+        variables.replacement_rate_cost = readNumber('replacement_rate_cost');
+        variables.delivery_cost_company = readNumber('delivery_cost_company');
+        variables.delivery_cost_customer = readNumber('delivery_cost_customer');
+
+        // Infrastructure
+        variables.backend_hosting_yearly = readNumber('backend_hosting_yearly');
+        variables.database_yearly = readNumber('database_yearly');
+        variables.storage_yearly = readNumber('storage_yearly');
+        variables.CDN_yearly = readNumber('CDN_yearly');
+        variables.monitoring_yearly = readNumber('monitoring_yearly');
+        variables.domain_email_yearly = readNumber('domain_email_yearly');
+
+        // Support
+        variables.customer_support_yearly = readNumber('customer_support_yearly');
+        variables.replacement_units_yearly = readNumber('replacement_units_yearly');
+        variables.support_tools_yearly = readNumber('support_tools_yearly');
+        variables.reseller_commissions_yearly = readNumber('reseller_commissions_yearly');
+
+        // Marketing
+        variables.marketing_budget_yearly = readNumber('marketing_budget_yearly');
+        variables.influencer_budget_yearly = readNumber('influencer_budget_yearly');
+        variables.print_materials_yearly = readNumber('print_materials_yearly');
+
+        // Subscription
+        variables.basic_price_monthly = readNumber('basic_price_monthly');
+        variables.pro_price_monthly = readNumber('pro_price_monthly');
+        variables.business_price_monthly = readNumber('business_price_monthly');
+
+        // Customer Mix
+        variables.pct_basic_customers = readNumber('pct_basic_customers');
+        variables.pct_pro_customers = readNumber('pct_pro_customers');
+        variables.pct_business_customers = readNumber('pct_business_customers');
+
+        // Normalize mix to 100 if needed
+        let pctSum = variables.pct_basic_customers + variables.pct_pro_customers + variables.pct_business_customers;
+        if (pctSum <= 0) {
+            variables.pct_basic_customers = 100;
+            variables.pct_pro_customers = 0;
+            variables.pct_business_customers = 0;
+            pctSum = 100;
+        }
+        variables.mix_basic = variables.pct_basic_customers / pctSum;
+        variables.mix_pro = variables.pct_pro_customers / pctSum;
+        variables.mix_business = variables.pct_business_customers / pctSum;
+
+        // Customers
+        variables.number_of_customers = readInt('number_of_customers');
+
+        // Toggles
+        variables.include_marketing = document.getElementById('include_marketing').checked;
+        variables.company_pays_delivery = document.getElementById('company_pays_delivery').checked;
+    }
+
+    function attachListeners() {
+        const inputs = document.querySelectorAll('input, select');
+        inputs.forEach((input) => {
+            input.addEventListener('change', () => {
+                loadVariables();
+                calculate();
+            });
+        });
+    }
+
+    function computeModel(options) {
+        const {
+            companyPaysDelivery,
+            includeMarketing,
+            basicOnly,
+            customers,
+        } = options;
+
+        const nCustomers = Math.max(customers, 0);
+        const hwBase =
+            variables.hardware_cost_per_device +
+            variables.packaging_cost_per_device +
+            variables.replacement_rate_cost;
+
+        const unitDeliveryCostCompany = companyPaysDelivery ? variables.delivery_cost_company : 0;
+        const variableCostPerCustomer = hwBase + unitDeliveryCostCompany;
+
+        // Infra
+        const totalInfrastructure =
+            variables.backend_hosting_yearly +
+            variables.database_yearly +
+            variables.storage_yearly +
+            variables.CDN_yearly +
+            variables.monitoring_yearly +
+            variables.domain_email_yearly;
+
+        // Support
+        const totalSupport =
+            variables.customer_support_yearly +
+            variables.replacement_units_yearly +
+            variables.support_tools_yearly +
+            variables.reseller_commissions_yearly;
+
+        // Marketing
+        const totalMarketing = includeMarketing
+            ? variables.marketing_budget_yearly +
+              variables.influencer_budget_yearly +
+              variables.print_materials_yearly
+            : 0;
+
+        const totalFixedCosts = totalInfrastructure + totalSupport + totalMarketing;
+
+        const totalHardware = nCustomers * variableCostPerCustomer;
+
+        const totalCosts = totalFixedCosts + totalHardware;
+
+        // Revenue per plan
+        let customersBasic, customersPro, customersBusiness;
+        if (basicOnly) {
+            customersBasic = nCustomers;
+            customersPro = 0;
+            customersBusiness = 0;
+        } else {
+            customersBasic = nCustomers * variables.mix_basic;
+            customersPro = nCustomers * variables.mix_pro;
+            customersBusiness = nCustomers * variables.mix_business;
+        }
+
+        const basicRevenue =
+            customersBasic * variables.basic_price_monthly * 12;
+        const proRevenue =
+            customersPro * variables.pro_price_monthly * 12;
+        const businessRevenue =
+            customersBusiness * variables.business_price_monthly * 12;
+
+        // Shipping revenue if customer pays delivery
+        const shippingRevenue = !companyPaysDelivery
+            ? variables.delivery_cost_customer * nCustomers
+            : 0;
+
+        const totalRevenue =
+            basicRevenue + proRevenue + businessRevenue + shippingRevenue;
+
+        const totalProfit = totalRevenue - totalCosts;
+        const revenuePerCustomer =
+            nCustomers > 0 ? totalRevenue / nCustomers : 0;
+        const profitPerCustomer =
+            nCustomers > 0 ? totalProfit / nCustomers : 0;
+
+        const perCustomerMargin =
+            revenuePerCustomer - variableCostPerCustomer;
+        const breakEven =
+            perCustomerMargin > 0
+                ? Math.ceil(totalFixedCosts / perCustomerMargin)
+                : 0;
+
+        const profitMargin =
+            totalRevenue > 0 ? (totalProfit / totalRevenue) * 100 : 0;
+
+        const ltv3 = revenuePerCustomer * 3;
+
+        return {
+            customers: nCustomers,
+            hwBase,
+            unitDeliveryCostCompany,
+            variableCostPerCustomer,
+            totalInfrastructure,
+            totalSupport,
+            totalMarketing,
+            totalFixedCosts,
+            totalHardware,
+            totalCosts,
+            basicRevenue,
+            proRevenue,
+            businessRevenue,
+            shippingRevenue,
+            totalRevenue,
+            totalProfit,
+            revenuePerCustomer,
+            profitPerCustomer,
+            breakEven,
+            profitMargin,
+            ltv3,
+        };
+    }
+
+    function calculate() {
+        if (variables.number_of_customers <= 0) return;
+
+        // Base model using current toggles
+        const baseModel = computeModel({
+            companyPaysDelivery: variables.company_pays_delivery,
+            includeMarketing: variables.include_marketing,
+            basicOnly: false,
+            customers: variables.number_of_customers,
+        });
+
+        // For per-customer comparison: customer pays vs company pays
+        const modelCustomerPays = computeModel({
+            companyPaysDelivery: false,
+            includeMarketing: variables.include_marketing,
+            basicOnly: false,
+            customers: variables.number_of_customers,
+        });
+
+        const modelCompanyPays = computeModel({
+            companyPaysDelivery: true,
+            includeMarketing: variables.include_marketing,
+            basicOnly: false,
+            customers: variables.number_of_customers,
+        });
+
+        // Summary
+        const totalYearlyCosts = baseModel.totalCosts;
+        const totalRevenue = baseModel.totalRevenue;
+        const totalProfit = baseModel.totalProfit;
+
+        const variableCostPerCustomer = baseModel.variableCostPerCustomer;
+
+        document.getElementById('sum-total-costs').textContent =
+            formatCurrency(totalYearlyCosts);
+        document.getElementById('sum-cost-per-customer').textContent =
+            formatCurrency(variableCostPerCustomer);
+        const profitPerCustomer = baseModel.profitPerCustomer;
+        const sumProfitEl = document.getElementById(
+            'sum-profit-per-customer'
+        );
+        sumProfitEl.textContent = formatCurrency(profitPerCustomer);
+        sumProfitEl.className =
+            'value ' + (profitPerCustomer >= 0 ? 'positive' : 'negative');
+        document.getElementById('sum-breakeven').textContent =
+            baseModel.breakEven;
+        const sumRevEl = document.getElementById('sum-total-revenue');
+        sumRevEl.textContent = formatCurrency(totalRevenue);
+        sumRevEl.className =
+            'value ' + (totalRevenue >= 0 ? 'positive' : 'negative');
+        const marginEl = document.getElementById('sum-total-margin');
+        marginEl.textContent = baseModel.profitMargin.toFixed(1) + '%';
+        marginEl.className =
+            'value ' +
+            (baseModel.profitMargin >= 0 ? 'positive' : 'negative');
+
+        // Cost breakdown
+        const tCosts = totalYearlyCosts || 1;
+        const pctHardware =
+            (baseModel.totalHardware / tCosts) * 100;
+        const pctInfra =
+            (baseModel.totalInfrastructure / tCosts) * 100;
+        const pctMarketing =
+            (baseModel.totalMarketing / tCosts) * 100;
+        const pctSupport =
+            (baseModel.totalSupport / tCosts) * 100;
+
+        setBar(
+            'pct-hardware',
+            'bar-hardware',
+            pctHardware
+        );
+        setBar(
+            'pct-infrastructure',
+            'bar-infrastructure',
+            pctInfra
+        );
+        setBar(
+            'pct-marketing',
+            'bar-marketing',
+            pctMarketing
+        );
+        setBar(
+            'pct-support',
+            'bar-support',
+            pctSupport
+        );
+
+        updatePerCustomerTable(
+            modelCustomerPays.variableCostPerCustomer,
+            modelCompanyPays.variableCostPerCustomer,
+            baseModel.revenuePerCustomer,
+            baseModel.profitPerCustomer,
+            baseModel.ltv3
+        );
+        updateYearlyCostsTable(
+            baseModel.totalHardware,
+            baseModel.totalMarketing,
+            baseModel.totalInfrastructure,
+            baseModel.totalSupport,
+            baseModel.totalFixedCosts,
+            baseModel.totalCosts
+        );
+        updateRevenueTable(
+            baseModel.basicRevenue,
+            baseModel.proRevenue,
+            baseModel.businessRevenue,
+            baseModel.shippingRevenue,
+            baseModel.totalRevenue,
+            baseModel.totalProfit,
+            baseModel.profitMargin,
+            baseModel.breakEven
+        );
+        updateScenarios();
+    }
+
+    function setBar(labelId, barId, pct) {
+        const pctVal = isFinite(pct) ? Math.max(0, pct) : 0;
+        const clamped = Math.min(pctVal, 100);
+        document.getElementById(labelId).textContent =
+            clamped.toFixed(1) + '%';
+        document.getElementById(barId).style.width = clamped + '%';
+    }
+
+    function updatePerCustomerTable(costNoDelivery, costWithDelivery, revPerCustomer, profit, ltv) {
+        const table = document.getElementById('per-customer-table');
+        const marginPct =
+            revPerCustomer > 0
+                ? (profit / revPerCustomer) * 100
+                : 0;
+
+        table.innerHTML = `
+            <tr>
+                <td><strong>Variable cost per customer (customer pays delivery)</strong></td>
+                <td>${formatCurrency(costNoDelivery)}</td>
+            </tr>
+            <tr>
+                <td><strong>Variable cost per customer (company pays delivery)</strong></td>
+                <td>${formatCurrency(costWithDelivery)}</td>
+            </tr>
+            <tr>
+                <td><strong>ARPU (Average Revenue Per User, yearly)</strong></td>
+                <td>${formatCurrency(revPerCustomer)}</td>
+            </tr>
+            <tr>
+                <td><strong>Profit per customer (yearly)</strong></td>
+                <td style="color: ${
+                    profit >= 0 ? '#28a745' : '#dc3545'
+                }"><strong>${formatCurrency(profit)}</strong></td>
+            </tr>
+            <tr>
+                <td><strong>Gross margin per customer</strong></td>
+                <td>${marginPct.toFixed(1)}%</td>
+            </tr>
+            <tr>
+                <td><strong>Lifetime value (3 years)</strong></td>
+                <td>${formatCurrency(ltv)}</td>
+            </tr>
+        `;
+    }
+
+    function updateYearlyCostsTable(
+        hardware,
+        marketing,
+        infrastructure,
+        support,
+        fixed,
+        total
+    ) {
+        const table = document.getElementById('yearly-costs-table');
+
+        table.innerHTML = `
+            <tr>
+                <td><strong>Total Hardware Costs</strong></td>
+                <td>${formatCurrency(hardware)}</td>
+            </tr>
+            <tr>
+                <td><strong>Total Marketing Costs</strong></td>
+                <td>${formatCurrency(marketing)}</td>
+            </tr>
+            <tr>
+                <td><strong>Total Infrastructure Costs</strong></td>
+                <td>${formatCurrency(infrastructure)}</td>
+            </tr>
+            <tr>
+                <td><strong>Total Support & Operations</strong></td>
+                <td>${formatCurrency(support)}</td>
+            </tr>
+            <tr style="background:#f8f9fa;">
+                <td><strong>Total Fixed Costs</strong></td>
+                <td><strong>${formatCurrency(fixed)}</strong></td>
+            </tr>
+            <tr style="background:#f8f9fa;">
+                <td><strong>Total Variable Costs</strong></td>
+                <td><strong>${formatCurrency(hardware)}</strong></td>
+            </tr>
+            <tr style="background:#667eea;color:white;">
+                <td><strong>TOTAL YEARLY COSTS</strong></td>
+                <td><strong>${formatCurrency(total)}</strong></td>
+            </tr>
+        `;
+    }
+
+    function updateRevenueTable(
+        basic,
+        pro,
+        business,
+        shipping,
+        totalRev,
+        profit,
+        margin,
+        breakeven
+    ) {
+        const table = document.getElementById('revenue-table');
+        table.innerHTML = `
+            <tr>
+                <td><strong>Basic Plan Revenue (yearly)</strong></td>
+                <td>${formatCurrency(basic)}</td>
+            </tr>
+            <tr>
+                <td><strong>Pro Plan Revenue (yearly)</strong></td>
+                <td>${formatCurrency(pro)}</td>
+            </tr>
+            <tr>
+                <td><strong>Business Plan Revenue (yearly)</strong></td>
+                <td>${formatCurrency(business)}</td>
+            </tr>
+            <tr>
+                <td><strong>Shipping Revenue (customer-paid)</strong></td>
+                <td>${formatCurrency(shipping)}</td>
+            </tr>
+            <tr style="background:#f8f9fa;">
+                <td><strong>Total Yearly Revenue</strong></td>
+                <td><strong>${formatCurrency(totalRev)}</strong></td>
+            </tr>
+            <tr style="color:${profit >= 0 ? '#28a745' : '#dc3545'}">
+                <td><strong>Total Yearly Profit</strong></td>
+                <td><strong>${formatCurrency(profit)}</strong></td>
+            </tr>
+            <tr>
+                <td><strong>Profit Margin</strong></td>
+                <td style="color:${margin >= 0 ? '#28a745' : '#dc3545'}"><strong>${margin.toFixed(
+                    1
+                )}%</strong></td>
+            </tr>
+            <tr style="background:#667eea;color:white;">
+                <td><strong>Break-Even Customers</strong></td>
+                <td><strong>${breakeven}</strong></td>
+            </tr>
+        `;
+    }
+
+    function updateScenarios() {
+        const n = variables.number_of_customers;
+
+        const scenarioA = computeModel({
+            companyPaysDelivery: false,
+            includeMarketing: true,
+            basicOnly: false,
+            customers: n,
+        });
+
+        const scenarioB = computeModel({
+            companyPaysDelivery: true,
+            includeMarketing: true,
+            basicOnly: false,
+            customers: n,
+        });
+
+        const scenarioC = computeModel({
+            companyPaysDelivery: false,
+            includeMarketing: false,
+            basicOnly: true,
+            customers: n,
+        });
+
+        const renderScenario = (model) => `
+            <table>
+                <tr><td><strong>Variable cost per customer</strong></td><td>${formatCurrency(
+                    model.variableCostPerCustomer
+                )}</td></tr>
+                <tr><td><strong>Profit per customer</strong></td><td style="color:${
+                    model.profitPerCustomer >= 0 ? '#28a745' : '#dc3545'
+                }">${formatCurrency(model.profitPerCustomer)}</td></tr>
+                <tr><td><strong>Break-even customers</strong></td><td>${
+                    model.breakEven
+                }</td></tr>
+                <tr><td><strong>Total yearly profit</strong></td><td style="color:${
+                    model.totalProfit >= 0 ? '#28a745' : '#dc3545'
+                }"><strong>${formatCurrency(model.totalProfit)}</strong></td></tr>
+            </table>
+        `;
+
+        document.getElementById('scenario-a').innerHTML =
+            renderScenario(scenarioA);
+        document.getElementById('scenario-b').innerHTML =
+            renderScenario(scenarioB);
+        document.getElementById('scenario-c').innerHTML =
+            renderScenario(scenarioC);
+
+        const compTable = document.getElementById(
+            'scenario-comparison-table'
+        );
+        compTable.innerHTML = `
+            <tr>
+                <td><strong>Scenario A: Customer Pays</strong></td>
+                <td>${formatCurrency(scenarioA.variableCostPerCustomer)}</td>
+                <td style="color:${
+                    scenarioA.profitPerCustomer >= 0
+                        ? '#28a745'
+                        : '#dc3545'
+                }">${formatCurrency(scenarioA.profitPerCustomer)}</td>
+                <td>${scenarioA.breakEven}</td>
+                <td style="color:${
+                    scenarioA.totalProfit >= 0 ? '#28a745' : '#dc3545'
+                }">${formatCurrency(scenarioA.totalProfit)}</td>
+            </tr>
+            <tr>
+                <td><strong>Scenario B: Company Pays</strong></td>
+                <td>${formatCurrency(scenarioB.variableCostPerCustomer)}</td>
+                <td style="color:${
+                    scenarioB.profitPerCustomer >= 0
+                        ? '#28a745'
+                        : '#dc3545'
+                }">${formatCurrency(scenarioB.profitPerCustomer)}</td>
+                <td>${scenarioB.breakEven}</td>
+                <td style="color:${
+                    scenarioB.totalProfit >= 0 ? '#28a745' : '#dc3545'
+                }">${formatCurrency(scenarioB.totalProfit)}</td>
+            </tr>
+            <tr>
+                <td><strong>Scenario C: Low-Cost</strong></td>
+                <td>${formatCurrency(scenarioC.variableCostPerCustomer)}</td>
+                <td style="color:${
+                    scenarioC.profitPerCustomer >= 0
+                        ? '#28a745'
+                        : '#dc3545'
+                }">${formatCurrency(scenarioC.profitPerCustomer)}</td>
+                <td>${scenarioC.breakEven}</td>
+                <td style="color:${
+                    scenarioC.totalProfit >= 0 ? '#28a745' : '#dc3545'
+                }">${formatCurrency(scenarioC.totalProfit)}</td>
+            </tr>
+        `;
+    }
+
+    function formatCurrency(value) {
+        const num = isFinite(value) ? value : 0;
+        return (
+            '€' +
+            num
+                .toFixed(2)
+                .replace(/\B(?=(\d{3})+(?!\d))/g, ',')
+        );
+    }
+
+    function showTab(tabName, el) {
+        const contents = document.querySelectorAll('.tab-content');
+        contents.forEach((c) => c.classList.remove('active'));
+        const tabs = document.querySelectorAll('.tab');
+        tabs.forEach((t) => t.classList.remove('active'));
+
+        const target = document.getElementById(tabName);
+        if (target) target.classList.add('active');
+        if (el) el.classList.add('active');
+    }
+
+    function exportToExcel() {
+        const wb = XLSX.utils.book_new();
+
+        // Summary sheet
+        const summaryData = [
+            ['SaaS + Hardware Financial Model - Summary'],
+            [],
+            ['Key Metrics'],
+            [
+                'Total Yearly Costs',
+                parseFloat(
+                    document
+                        .getElementById('sum-total-costs')
+                        .textContent.replace(/[€,]/g, '')
+                ),
+            ],
+            [
+                'Variable Cost Per Customer',
+                parseFloat(
+                    document
+                        .getElementById('sum-cost-per-customer')
+                        .textContent.replace(/[€,]/g, '')
+                ),
+            ],
+            [
+                'Profit Per Customer',
+                parseFloat(
+                    document
+                        .getElementById('sum-profit-per-customer')
+                        .textContent.replace(/[€,]/g, '')
+                ),
+            ],
+            [
+                'Break-Even Customers',
+                parseInt(
+                    document.getElementById('sum-breakeven').textContent,
+                    10
+                ),
+            ],
+            [
+                'Total Revenue (Yearly)',
+                parseFloat(
+                    document
+                        .getElementById('sum-total-revenue')
+                        .textContent.replace(/[€,]/g, '')
+                ),
+            ],
+            [
+                'Total Margin',
+                document.getElementById('sum-total-margin')
+                    .textContent,
+            ],
+            [],
+            ['Cost Breakdown (%)'],
+            [
+                'Hardware & Materials',
+                document.getElementById('pct-hardware').textContent,
+            ],
+            [
+                'Infrastructure',
+                document.getElementById('pct-infrastructure')
+                    .textContent,
+            ],
+            [
+                'Marketing',
+                document.getElementById('pct-marketing').textContent,
+            ],
+            [
+                'Support & Operations',
+                document.getElementById('pct-support').textContent,
+            ],
+        ];
+        const wsSummary = XLSX.utils.aoa_to_sheet(summaryData);
+        XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary');
+
+        // Variables sheet
+        const v = variables;
+        const varsData = [
+            ['Variables'],
+            [],
+            ['Hardware & Materials'],
+            ['Hardware Cost Per Device', v.hardware_cost_per_device],
+            ['Packaging Cost Per Device', v.packaging_cost_per_device],
+            ['Replacement Rate Cost', v.replacement_rate_cost],
+            ['Delivery Cost - Company', v.delivery_cost_company],
+            ['Delivery Cost - Customer', v.delivery_cost_customer],
+            [],
+            ['Infrastructure (Yearly)'],
+            ['Backend Hosting', v.backend_hosting_yearly],
+            ['Database', v.database_yearly],
+            ['Storage', v.storage_yearly],
+            ['CDN', v.CDN_yearly],
+            ['Monitoring', v.monitoring_yearly],
+            ['Domain & Email', v.domain_email_yearly],
+            [],
+            ['Support & Operations (Yearly)'],
+            ['Customer Support', v.customer_support_yearly],
+            ['Replacement Units', v.replacement_units_yearly],
+            ['Support Tools', v.support_tools_yearly],
+            ['Reseller Commissions', v.reseller_commissions_yearly],
+            [],
+            ['Marketing (Yearly)'],
+            ['Marketing Budget', v.marketing_budget_yearly],
+            ['Influencer Budget', v.influencer_budget_yearly],
+            ['Print Materials', v.print_materials_yearly],
+            [],
+            ['Subscription Plans (Monthly)'],
+            ['Basic Price', v.basic_price_monthly],
+            ['Pro Price', v.pro_price_monthly],
+            ['Business Price', v.business_price_monthly],
+            [],
+            ['Customer Mix (%)'],
+            ['Basic %', v.pct_basic_customers],
+            ['Pro %', v.pct_pro_customers],
+            ['Business %', v.pct_business_customers],
+            [],
+            ['Customer Count'],
+            ['Number of Customers (Year 1)', v.number_of_customers],
+            [],
+            ['Toggles (current view)'],
+            ['Include Marketing', v.include_marketing ? 'TRUE' : 'FALSE'],
+            [
+                'Company Pays Delivery',
+                v.company_pays_delivery ? 'TRUE' : 'FALSE',
+            ],
+        ];
+        const wsVars = XLSX.utils.aoa_to_sheet(varsData);
+        XLSX.utils.book_append_sheet(wb, wsVars, 'Variables');
+
+        // Per-customer sheet
+        const perCustomerTable =
+            document.getElementById('per-customer-table');
+        const perCustomerData = [['Per-Customer Economics'], []];
+        Array.from(perCustomerTable.rows).forEach((row) => {
+            perCustomerData.push([
+                row.cells[0].textContent,
+                row.cells[1].textContent,
+            ]);
+        });
+        const wsPerCustomer = XLSX.utils.aoa_to_sheet(perCustomerData);
+        XLSX.utils.book_append_sheet(wb, wsPerCustomer, 'Per-Customer');
+
+        // Yearly costs sheet
+        const yearlyCostsTable =
+            document.getElementById('yearly-costs-table');
+        const yearlyCostsData = [['Yearly Costs'], []];
+        Array.from(yearlyCostsTable.rows).forEach((row) => {
+            yearlyCostsData.push([
+                row.cells[0].textContent,
+                row.cells[1].textContent,
+            ]);
+        });
+        const wsYearly = XLSX.utils.aoa_to_sheet(yearlyCostsData);
+        XLSX.utils.book_append_sheet(wb, wsYearly, 'Yearly Costs');
+
+        // Revenue sheet
+        const revenueTable = document.getElementById('revenue-table');
+        const revenueData = [['Revenue & Profit'], []];
+        Array.from(revenueTable.rows).forEach((row) => {
+            revenueData.push([
+                row.cells[0].textContent,
+                row.cells[1].textContent,
+            ]);
+        });
+        const wsRevenue = XLSX.utils.aoa_to_sheet(revenueData);
+        XLSX.utils.book_append_sheet(wb, wsRevenue, 'Revenue & Profit');
+
+        // Scenarios sheet
+        const n = variables.number_of_customers;
+        const sA = computeModel({
+            companyPaysDelivery: false,
+            includeMarketing: true,
+            basicOnly: false,
+            customers: n,
+        });
+        const sB = computeModel({
+            companyPaysDelivery: true,
+            includeMarketing: true,
+            basicOnly: false,
+            customers: n,
+        });
+        const sC = computeModel({
+            companyPaysDelivery: false,
+            includeMarketing: false,
+            basicOnly: true,
+            customers: n,
+        });
+
+        const scenariosData = [
+            ['Scenarios'],
+            [],
+            ['Scenario A: Customer Pays Delivery (with Marketing)'],
+            ['Variable cost per customer', sA.variableCostPerCustomer],
+            ['Profit per customer', sA.profitPerCustomer],
+            ['Break-even customers', sA.breakEven],
+            ['Total yearly profit', sA.totalProfit],
+            [],
+            ['Scenario B: Company Pays Delivery (with Marketing)'],
+            ['Variable cost per customer', sB.variableCostPerCustomer],
+            ['Profit per customer', sB.profitPerCustomer],
+            ['Break-even customers', sB.breakEven],
+            ['Total yearly profit', sB.totalProfit],
+            [],
+            ['Scenario C: Low-Cost (Basic only, no Marketing)'],
+            ['Variable cost per customer', sC.variableCostPerCustomer],
+            ['Profit per customer', sC.profitPerCustomer],
+            ['Break-even customers', sC.breakEven],
+            ['Total yearly profit', sC.totalProfit],
+        ];
+        const wsScenarios = XLSX.utils.aoa_to_sheet(scenariosData);
+        XLSX.utils.book_append_sheet(wb, wsScenarios, 'Scenarios');
+
+        XLSX.writeFile(wb, 'SaaS_Hardware_Financial_Model.xlsx');
+    }
+
+    function init() {
+        loadVariables();
+        attachListeners();
+        calculate();
+    }
+
+    window.onload = init;
+</script>
+</body>
+</html>
